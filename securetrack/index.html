@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SECURETRACK — Security Report &amp; Investigation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        /* === VARIABEL TEMA === */
+        :root {
+            --bg-body: radial-gradient(circle at 20% 0%, #10223e 0%, #071122 55%, #040914 100%);
+            --bg-sidebar: #070e1c;
+            --bg-card: rgba(12, 24, 44, 0.82);
+            --bg-input: rgba(15, 23, 42, 0.88);
+            --border-panel: rgba(56, 189, 248, 0.24);
+            --text-main: #f1f5f9;
+            --text-muted: #8ca3bf;
+            --kpi-label: #cbd5e1;
+        }
+
+        [data-theme="light"] {
+            --bg-body: #f1f5f9;
+            --bg-sidebar: #0f172a;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --border-panel: rgba(148, 163, 184, 0.30);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --kpi-label: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* ============================================================
+           HALAMAN LOGIN & LUPA PASSWORD (FULL SCREEN)
+           ============================================================ */
+        .auth-screen {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(45, 212, 191, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.16) 0%, transparent 42%),
+                var(--bg-body);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-screen.hidden {
+            display: none;
+        }
+
+        .auth-grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+            background-size: 36px 36px;
+            pointer-events: none;
+        }
+
+        .auth-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 430px;
+            background: var(--bg-card);
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            border-radius: 18px;
+            padding: 32px 28px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(45, 212, 191, 0.08);
+        }
+
+        .auth-logo-wrap {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .auth-shield {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 12px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(45, 212, 191, 0.18), rgba(56, 189, 248, 0.18));
+            border: 1.5px solid rgba(45, 212, 191, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: #2dd4bf;
+            box-shadow: 0 0 24px rgba(45, 212, 191, 0.35);
+        }
+
+        .auth-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .auth-title span {
+            color: #2dd4bf;
+        }
+
+        .auth-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .auth-alert {
+            display: none;
+            padding: 10px 12px;
+            border-radius: 9px;
+            font-size: 12px;
+            margin-bottom: 14px;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .auth-alert.error {
+            display: flex;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+        }
+
+        .auth-alert.success {
+            display: flex;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #6ee7b7;
+        }
+
+        .input-icon-wrap {
+            position: relative;
+        }
+
+        .input-icon-wrap i.left-ico {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #38bdf8;
+            font-size: 13.5px;
+        }
+
+        .input-icon-wrap input {
+            padding-left: 38px !important;
+            padding-right: 38px !important;
+        }
+
+        .toggle-pass-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13.5px;
+        }
+
+        .auth-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            margin: 12px 0 18px;
+        }
+
+        .auth-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .auth-link {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .auth-link:hover {
+            text-decoration: underline;
+        }
+
+        .demo-accounts-box {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-panel);
+        }
+
+        .demo-accounts-title {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .demo-pills {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .demo-pill-btn {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid var(--border-panel);
+            color: var(--text-main);
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        [data-theme="light"] .demo-pill-btn {
+            background: #f8fafc;
+        }
+
+        .demo-pill-btn:hover {
+            border-color: #2dd4bf;
+            background: rgba(45, 212, 191, 0.12);
+        }
+
+        /* ============================================================
+           APLIKASI UTAMA (DASHBOARD & MODUL)
+           ============================================================ */
+        .app-shell {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        .app-shell.active {
+            display: flex;
+        }
+
+        /* === SLIM ICON SIDEBAR === */
+        .sidebar {
+            width: 68px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid rgba(56, 189, 248, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2dd4bf;
+            font-size: 24px;
+            margin-bottom: 24px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .nav-icons {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            align-items: center;
+            flex: 1;
+        }
+
+        .nav-icons-bottom {
+            flex: 0;
+        }
+
+        .nav-icons li a {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7c93b0;
+            text-decoration: none;
+            font-size: 16px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-icons li a:hover {
+            background: rgba(56, 189, 248, 0.12);
+            color: #e2e8f0;
+        }
+
+        .nav-icons li a.active {
+            background: linear-gradient(135deg, #0d9488, #0284c7);
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(45, 212, 191, 0.45);
+        }
+
+        .nav-icons li a::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: 56px;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-6px);
+            transition: all 0.2s;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            z-index: 200;
+        }
+
+        .nav-icons li a:hover::after {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .sidebar-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* === MAIN WRAPPER & TOPBAR === */
+        .main-wrapper {
+            margin-left: 68px;
+            flex: 1;
+            width: calc(100% - 68px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 26px;
+            border-bottom: 1px solid var(--border-panel);
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .topbar-brand {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .topbar-brand .teal {
+            color: #2dd4bf;
+        }
+
+        .topbar-brand .sub {
+            font-weight: 400;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12.5px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .user-info small {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+        }
+
+        .theme-switch-wrap {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12.5px;
+            color: var(--text-main);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .switch-pill {
+            width: 44px;
+            height: 22px;
+            background: #1e293b;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 20px;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        .switch-pill::after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            background: #2dd4bf;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 23px;
+            transition: left 0.25s;
+            box-shadow: 0 0 8px #2dd4bf;
+        }
+
+        [data-theme="light"] .switch-pill {
+            background: #cbd5e1;
+            border-color: #94a3b8;
+        }
+
+        [data-theme="light"] .switch-pill::after {
+            left: 3px;
+            background: #0f172a;
+            box-shadow: none;
+        }
+
+        .page-body {
+            padding: 20px 26px 28px;
+        }
+
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .page-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .page-title {
+            font-size: 19px;
+            font-weight: 600;
+        }
+
+        /* === 6 KPI CARDS (NEON BORDER GLOW & CIRCLE BADGE) === */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            border-radius: 14px;
+            padding: 16px 16px 14px;
+            border: 1.5px solid var(--c-border);
+            background: var(--c-bg);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28), inset 0 0 24px var(--c-glow);
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px var(--c-glow), inset 0 0 28px var(--c-glow);
+        }
+
+        .kpi-c1 {
+            --c-border: rgba(56, 189, 248, 0.65);
+            --c-bg: linear-gradient(160deg, rgba(14, 116, 144, 0.36) 0%, rgba(11, 23, 42, 0.88) 100%);
+            --c-glow: rgba(56, 189, 248, 0.16);
+            --c-ico: #38bdf8;
+            --c-pill: rgba(56, 189, 248, 0.15);
+        }
+
+        .kpi-c2 {
+            --c-border: rgba(168, 85, 247, 0.65);
+            --c-bg: linear-gradient(160deg, rgba(107, 33, 168, 0.36) 0%, rgba(15, 20, 42, 0.88) 100%);
+            --c-glow: rgba(168, 85, 247, 0.16);
+            --c-ico: #a855f7;
+            --c-pill: rgba(168, 85, 247, 0.16);
+        }
+
+        .kpi-c3 {
+            --c-border: rgba(20, 184, 166, 0.65);
+            --c-bg: linear-gradient(160deg, rgba(15, 118, 110, 0.36) 0%, rgba(10, 25, 41, 0.88) 100%);
+            --c-glow: rgba(20, 184, 166, 0.16);
+            --c-ico: #2dd4bf;
+            --c-pill: rgba(45, 212, 191, 0.15);
+        }
+
+        .kpi-c4 {
+            --c-border: rgba(59, 130, 246, 0.65);
+            --c-bg: linear-gradient(160deg, rgba(29, 78, 216, 0.36) 0%, rgba(11, 23, 44, 0.88) 100%);
+            --c-glow: rgba(59, 130, 246, 0.16);
+            --c-ico: #60a5fa;
+            --c-pill: rgba(59, 130, 246, 0.16);
+        }
+
+        .kpi-c5 {
+            --c-border: rgba(245, 158, 11, 0.65);
+            --c-bg: linear-gradient(160deg, rgba(180, 83, 9, 0.32) 0%, rgba(17, 23, 41, 0.88) 100%);
+            --c-glow: rgba(245, 158, 11, 0.15);
+            --c-ico: #fbbf24;
+            --c-pill: rgba(245, 158, 11, 0.15);
+        }
+
+        .kpi-c6 {
+            --c-border: rgba(249, 115, 22, 0.60);
+            --c-bg: linear-gradient(160deg, rgba(154, 52, 18, 0.32) 0%, rgba(19, 21, 39, 0.88) 100%);
+            --c-glow: rgba(251, 113, 133, 0.15);
+            --c-ico: #fb7185;
+            --c-pill: rgba(251, 113, 133, 0.15);
+        }
+
+        [data-theme="light"] .kpi-card {
+            background: #ffffff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+        }
+
+        .kpi-row-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .kpi-main {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .kpi-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            background: var(--c-pill);
+            color: var(--c-ico);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .kpi-num {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+            line-height: 1;
+        }
+
+        .kpi-circle-ico {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: var(--c-pill);
+            color: var(--c-ico);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+        }
+
+        .kpi-row-bot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            gap: 6px;
+            margin-top: 14px;
+        }
+
+        .kpi-name {
+            color: var(--kpi-label);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .kpi-delta {
+            color: #2dd4bf;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* === GLASS PANELS & DIAGRAM GRID === */
+        .glass-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-panel);
+            border-radius: 14px;
+            padding: 18px 20px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+        }
+
+        .wave-panel {
+            margin-bottom: 18px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1.85fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .panel-head h4 {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .panel-dots {
+            font-size: 14px;
+            padding: 0 4px;
+            color: var(--text-muted);
+        }
+
+        .chart-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cyber-select {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--border-panel);
+            color: var(--text-main);
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        [data-theme="light"] .cyber-select {
+            background: #f8fafc;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 295px;
+            width: 100%;
+        }
+
+        .doughnut-box {
+            position: relative;
+            height: 255px;
+            width: 100%;
+        }
+
+        .doughnut-legend {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 10px;
+            font-size: 11.5px;
+            color: var(--text-main);
+        }
+
+        .doughnut-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .dot-diproses     { background: #2dd4bf; color: #2dd4bf; }
+        .dot-diverifikasi { background: #38bdf8; color: #38bdf8; }
+        .dot-proses       { background: #fb923c; color: #fb923c; }
+        .dot-selesai      { background: #c084fc; color: #c084fc; }
+
+        .wave-box {
+            position: relative;
+            height: 220px;
+            width: 100%;
+        }
+
+        /* === TABEL & BADGE === */
+        .bot-tables {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-panel);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 11.5px;
+        }
+
+        .badge-pill {
+            padding: 3px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+            border: 1px solid;
+        }
+
+        .b-yellow { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.1); }
+        .b-blue   { color: #38bdf8; border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.1); }
+        .b-purple { color: #c084fc; border-color: rgba(192, 132, 252, 0.55); background: rgba(192, 132, 252, 0.1); }
+        .b-green  { color: #34d399; border-color: rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.1); }
+        .b-pink   { color: #fb7185; border-color: rgba(251, 113, 133, 0.55); background: rgba(251, 113, 133, 0.1); }
+
+        .status-aktif {
+            color: #2dd4bf;
+            font-weight: 600;
+        }
+
+        .link-more {
+            font-size: 12px;
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .link-more:hover {
+            text-decoration: underline;
+        }
+
+        .text-muted {
+            color: var(--text-muted);
+        }
+
+        /* === TOMBOL, FORM & MODAL === */
+        .btn-cyber {
+            background: linear-gradient(135deg, #0d9488, #0284c7);
+            color: #ffffff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 0 14px rgba(45, 212, 191, 0.25);
+            transition: opacity 0.2s;
+        }
+
+        .btn-cyber:hover {
+            opacity: 0.92;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-panel);
+            color: var(--text-main);
+            padding: 7px 13px;
+            border-radius: 9px;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-panel);
+            background: var(--bg-input);
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #2dd4bf;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 9, 20, 0.78);
+            backdrop-filter: blur(6px);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-panel);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 430px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            right: 24px;
+            background: #0f172a;
+            border: 1px solid #2dd4bf;
+            color: #f8fafc;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            z-index: 600;
+            display: none;
+        }
+
+        @media (max-width: 1280px) {
+            .kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 960px) {
+            .charts-grid,
+            .bot-tables {
+                grid-template-columns: 1fr;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+         1. HALAMAN LOGIN & LUPA PASSWORD (MUNCUL PERTAMA KALI)
+         ============================================================ -->
+    <section class="auth-screen" id="authScreen">
+        <div class="auth-grid-bg"></div>
+
+        <!-- FORM LOGIN UTAMA -->
+        <div class="auth-card" id="loginCardBox">
+            <div class="auth-logo-wrap">
+                <div class="auth-shield">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h1 class="auth-title">SECURE<span>TRACK</span></h1>
+                <p class="auth-subtitle">Security Report &amp; Investigation Management System</p>
+            </div>
+
+            <div class="auth-alert" id="authAlertBox"></div>
+
+            <form onsubmit="handleLoginSubmit(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-user left-ico"></i>
+                        <input type="text" id="loginUsername" value="admin" placeholder="Masukkan username" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-lock left-ico"></i>
+                        <input type="password" id="loginPassword" value="admin123" placeholder="Masukkan password" required>
+                        <button type="button" class="toggle-pass-btn" onclick="togglePassVisibility()" title="Tampilkan/Sembunyikan Password">
+                            <i class="fa-solid fa-eye" id="eyeIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="auth-options">
+                    <label><input type="checkbox" checked style="accent-color:#2dd4bf;"> Ingat sesi saya</label>
+                    <a class="auth-link" onclick="showForgotCard()">Lupa Password?</a>
+                </div>
+
+                <button type="submit" class="btn-cyber" style="width:100%; justify-content:center; padding:11px; font-size:13.5px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Dashboard
+                </button>
+            </form>
+
+            <!-- AKUN DEMO CEPAT SESUAI ROLE -->
+            <div class="demo-accounts-box">
+                <div class="demo-accounts-title">Akses Cepat Akun Demo (Klik untuk Masuk)</div>
+                <div class="demo-pills">
+                    <button type="button" class="demo-pill-btn" onclick="quickLogin('admin', 'Firman Rahmawan', 'Administrator')">
+                        <span><i class="fa-solid fa-user-shield" style="color:#fbbf24;"></i> Admin</span>
+                        <span class="badge-pill b-yellow" style="padding:1px 7px; font-size:10px;">Full</span>
+                    </button>
+                    <button type="button" class="demo-pill-btn" onclick="quickLogin('investigator1', 'Investigator Tim 1', 'Investigator')">
+                        <span><i class="fa-solid fa-magnifying-glass" style="color:#38bdf8;"></i> Investigator</span>
+                        <span class="badge-pill b-blue" style="padding:1px 7px; font-size:10px;">Tim</span>
+                    </button>
+                    <button type="button" class="demo-pill-btn" onclick="quickLogin('petugas_ops', 'Petugas Lapangan', 'Petugas')">
+                        <span><i class="fa-solid fa-user-check" style="color:#34d399;"></i> Petugas</span>
+                        <span class="badge-pill b-green" style="padding:1px 7px; font-size:10px;">Ops</span>
+                    </button>
+                    <button type="button" class="demo-pill-btn" onclick="quickLogin('viewer_mgmt', 'Viewer Manajemen', 'Viewer')">
+                        <span><i class="fa-solid fa-eye" style="color:#fb7185;"></i> Viewer</span>
+                        <span class="badge-pill b-pink" style="padding:1px 7px; font-size:10px;">Read</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORM LUPA PASSWORD -->
+        <div class="auth-card" id="forgotCardBox" style="display:none;">
+            <div class="auth-logo-wrap">
+                <div class="auth-shield" style="color:#c084fc; border-color:rgba(192,132,252,0.55);">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <h1 class="auth-title">Reset <span>Password</span></h1>
+                <p class="auth-subtitle">Pemulihan Akses Akun SECURETRACK</p>
+            </div>
+
+            <div class="auth-alert" id="forgotAlertBox"></div>
+
+            <form onsubmit="handleResetSubmit(event)">
+                <div class="form-group">
+                    <label>Username Terdaftar</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-user left-ico"></i>
+                        <input type="text" id="resetUsername" placeholder="Contoh: admin" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Password Baru</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-lock left-ico"></i>
+                        <input type="password" id="resetNewPass" minlength="6" placeholder="Minimal 6 karakter" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-cyber" style="width:100%; justify-content:center; padding:11px; margin-bottom:14px;">
+                    <i class="fa-solid fa-rotate"></i> Perbarui Password
+                </button>
+
+                <div style="text-align:center;">
+                    <a class="auth-link" style="font-size:12.5px;" onclick="showLoginCard()">
+                        <i class="fa-solid fa-arrow-left"></i> Kembali ke Halaman Login
+                    </a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         2. APLIKASI UTAMA (DASHBOARD & SELURUH MODUL)
+         ============================================================ -->
+    <div class="app-shell" id="appShell">
+
+        <!-- SLIM ICON SIDEBAR -->
+        <aside class="sidebar">
+            <a class="sidebar-logo" title="SECURETRACK" onclick="switchView('dashboard')">
+                <i class="fa-solid fa-shield-halved"></i>
+            </a>
+
+            <ul class="nav-icons" id="sidebarNav">
+                <li><a class="active" data-view="dashboard" data-tooltip="Dashboard" onclick="switchView('dashboard')"><i class="fa-solid fa-table-cells-large"></i></a></li>
+                <li><a data-view="daily" data-tooltip="Daily Report" onclick="switchView('daily')"><i class="fa-solid fa-calendar-day"></i></a></li>
+                <li><a data-view="weekly" data-tooltip="Weekly Attendance Report" onclick="switchView('weekly')"><i class="fa-solid fa-calendar-week"></i></a></li>
+                <li><a data-view="manhours" data-tooltip="Manhours Report" onclick="switchView('manhours')"><i class="fa-solid fa-clock"></i></a></li>
+                <li><a data-view="security" data-tooltip="Security Report" onclick="switchView('security')"><i class="fa-solid fa-file-shield"></i></a></li>
+                <li><a data-view="investigasi" data-tooltip="Investigation Data" onclick="switchView('investigasi')"><i class="fa-solid fa-magnifying-glass"></i></a></li>
+                <li><a data-view="demonstrasi" data-tooltip="Demonstration Data" onclick="switchView('demonstrasi')"><i class="fa-solid fa-bullhorn"></i></a></li>
+                <li><a data-view="users" data-tooltip="Manajemen Pengguna" onclick="switchView('users')"><i class="fa-solid fa-users-gear"></i></a></li>
+            </ul>
+
+            <div class="sidebar-bottom">
+                <ul class="nav-icons nav-icons-bottom">
+                    <li><a data-view="pengaturan" data-tooltip="Pengaturan" onclick="switchView('pengaturan')"><i class="fa-solid fa-gear"></i></a></li>
+                    <li><a data-tooltip="Keluar (Logout)" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket"></i></a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- MAIN WRAPPER -->
+        <div class="main-wrapper">
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div class="topbar-brand">
+                    <span class="teal" id="brandTitleDisplay">SECURETRACK</span>
+                    <span class="sub">— SECURITY REPORT &amp; INVESTIGATION</span>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="user-info">
+                        <div class="user-avatar" id="topbarAvatar">F</div>
+                        <div>
+                            <small>Selamat datang,</small>
+                            <strong id="topbarFullName">Firman Rahmawan</strong>
+                            <span class="text-muted" id="topbarRole">(Administrator)</span>
+                        </div>
+                    </div>
+
+                    <div class="theme-switch-wrap" onclick="toggleTheme()">
+                        <span id="themeLabel">Mode Gelap</span>
+                        <div class="switch-pill"></div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGE BODY -->
+            <main class="page-body">
+
+                <!-- ==================== VIEW 1: DASHBOARD STATISTIK ==================== -->
+                <div id="view-dashboard" class="view-section active">
+                    <div class="page-title-row">
+                        <h2 class="page-title">Dashboard Statistik</h2>
+                    </div>
+
+                    <!-- 6 KPI CARDS -->
+                    <section class="kpi-grid">
+                        <div class="kpi-card kpi-c1" onclick="switchView('security')">
+                            <div class="kpi-row-top">
+                                <div class="kpi-main">
+                                    <div class="kpi-badge"><i class="fa-solid fa-file-shield"></i></div>
+                                    <div class="kpi-num" id="kpi-security">128</div>
+                                </div>
+                                <div class="kpi-circle-ico"><i class="fa-solid fa-user-shield"></i></div>
+                            </div>
+                            <div class="kpi-row-bot">
+                                <span class="kpi-name">Security Report</span>
+                                <span class="kpi-delta">+5 hari ini</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-c2" onclick="switchView('investigasi')">
+                            <div class="kpi-row-top">
+                                <div class="kpi-main">
+                                    <div class="kpi-badge"><i class="fa-solid fa-magnifying-glass"></i></div>
+                                    <div class="kpi-num">45</div>
+                                </div>
+                                <div class="kpi-circle-ico"><i class="fa-solid fa-fingerprint"></i></div>
+                            </div>
+                            <div class="kpi-row-bot">
+                                <span class="kpi-name">Investigation Data</span>
+                                <span class="kpi-delta">+5 hari ini</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-c3" onclick="switchView('demonstrasi')">
+                            <div class="kpi-row-top">
+                                <div class="kpi-main">
+                                    <div class="kpi-badge"><i class="fa-solid fa-bullhorn"></i></div>
+                                    <div class="kpi-num">32</div>
+                                </div>
+                                <div class="kpi-circle-ico"><i class="fa-solid fa-user-tie"></i></div>
+                            </div>
+                            <div class="kpi-row-bot">
+                                <span class="kpi-name">Demonstration Data</span>
+                                <span class="kpi-delta">+5 hari ini</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-c4" onclick="switchView('daily')">
+                            <div class="kpi-row-top">
+                                <div class="kpi-main">
+                                    <div class="kpi-badge"><i class="fa-solid fa-clipboard-list"></i></div>
+                                    <div class="kpi-num">154</div>
+                                </div>
+                                <div class="kpi-circle-ico"><i class="fa-solid fa-route"></i></div>
+                            </div>
+                            <div class="kpi-row-bot">
+                                <span class="kpi-name">Daily Report</span>
+                                <span class="kpi-delta">+5 hari ini</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-c5" onclick="switchView('weekly')">
+                            <div class="kpi-row-top">
+                                <div class="kpi-main">
+                                    <div class="kpi-badge"><i class="fa-solid fa-calendar-check"></i></div>
+                                    <div class="kpi-num">24</div>
+                                </div>
+                                <div class="kpi-circle-ico"><i class="fa-solid fa-users"></i></div>
+                            </div>
+                            <div class="kpi-row-bot">
+                                <span class="kpi-name">Weekly Attendance</span>
+                                <span class="kpi-delta">+5 hari ini</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card kpi-c6" onclick="switchView('manhours')">
+                            <div class="kpi-row-top">
+                                <div class="kpi-main">
+                                    <div class="kpi-badge"><i class="fa-solid fa-users"></i></div>
+                                    <div class="kpi-num">12</div>
+                                </div>
+                                <div class="kpi-circle-ico"><i class="fa-solid fa-user-clock"></i></div>
+                            </div>
+                            <div class="kpi-row-bot">
+                                <span class="kpi-name">Manhours Report</span>
+                                <span class="kpi-delta">+5 hari ini</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ROW 2: COMBO BAR/LINE CHART & DOUGHNUT NEON CHART -->
+                    <section class="charts-grid">
+                        <div class="glass-panel">
+                            <div class="panel-head">
+                                <h4>Statistik Jumlah Masing-Masing Laporan</h4>
+                                <div class="chart-controls">
+                                    <select class="cyber-select" id="barModeSelect" onchange="updateComboView()">
+                                        <option value="both">Bar Chart 3D</option>
+                                        <option value="bar">Bar Only</option>
+                                    </select>
+                                    <select class="cyber-select" id="lineModeSelect" onchange="updateComboView()">
+                                        <option value="show">Line Chart</option>
+                                        <option value="hide">Hide Line</option>
+                                    </select>
+                                    <span class="panel-dots">•••</span>
+                                </div>
+                            </div>
+                            <div class="chart-box">
+                                <canvas id="cyberComboChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel">
+                            <div class="panel-head">
+                                <h4>Distribusi Status Laporan</h4>
+                                <span class="panel-dots">•••</span>
+                            </div>
+                            <div class="doughnut-box">
+                                <canvas id="cyberDoughnutChart"></canvas>
+                            </div>
+                            <div class="doughnut-legend">
+                                <span><i class="legend-dot dot-diproses"></i> Diproses</span>
+                                <span><i class="legend-dot dot-diverifikasi"></i> Diverifikasi</span>
+                                <span><i class="legend-dot dot-proses"></i> Dalam Proses</span>
+                                <span><i class="legend-dot dot-selesai"></i> Selesai</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ROW 3: DUAL WAVE AREA CHART + PROJECTION RAYS -->
+                    <section class="glass-panel wave-panel">
+                        <div class="panel-head">
+                            <h4>Tren Security Report (6 Bulan Terakhir)</h4>
+                            <span class="panel-dots">•••</span>
+                        </div>
+                        <div class="wave-box">
+                            <canvas id="cyberWaveChart"></canvas>
+                        </div>
+                    </section>
+
+                    <!-- ROW 4: TABEL STATUS TERBARU & PENGGUNA -->
+                    <section class="bot-tables">
+                        <div class="glass-panel">
+                            <div class="panel-head">
+                                <h4>Status Laporan Terbaru</h4>
+                                <a class="link-more" onclick="switchView('security')">Lihat Semua &rarr;</a>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Activity / Judul</th>
+                                        <th>Status</th>
+                                        <th>Log Waktu</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboardRecentBody">
+                                    <tr>
+                                        <td>Security Report — Patroli Area Gedung Utama</td>
+                                        <td><span class="badge-pill b-yellow">Diproses</span></td>
+                                        <td class="text-muted">2026-11-30 15:30:53</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Investigation Data — Pemeriksaan Akses Pintu</td>
+                                        <td><span class="badge-pill b-blue">Diverifikasi</span></td>
+                                        <td class="text-muted">2026-11-30 15:35:05</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Demonstration Data — Pengamanan Gerbang Depan</td>
+                                        <td><span class="badge-pill b-purple">Dalam Proses</span></td>
+                                        <td class="text-muted">2026-11-30 15:31:34</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Daily Report — Rekap Shift Malam</td>
+                                        <td><span class="badge-pill b-green">Selesai</span></td>
+                                        <td class="text-muted">2026-11-30 15:55:37</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="glass-panel">
+                            <div class="panel-head">
+                                <h4>Pengguna Terdaftar &amp; Hak Akses</h4>
+                                <a class="link-more" onclick="switchView('users')">Kelola &rarr;</a>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nama</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Firman Rahmawan</td>
+                                        <td><span class="badge-pill b-yellow">Administrator</span></td>
+                                        <td><span class="status-aktif">● Aktif</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Investigator Tim 1</td>
+                                        <td><span class="badge-pill b-blue">Investigator</span></td>
+                                        <td><span class="status-aktif">● Aktif</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Petugas Lapangan</td>
+                                        <td><span class="badge-pill b-green">Petugas</span></td>
+                                        <td><span class="status-aktif">● Aktif</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Viewer Manajemen</td>
+                                        <td><span class="badge-pill b-pink">Viewer</span></td>
+                                        <td><span class="status-aktif">● Aktif</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ==================== VIEW 2: MODUL LAPORAN DINAMIS ==================== -->
+                <div id="view-module" class="view-section">
+                    <div class="page-title-row">
+                        <h2 class="page-title" id="moduleHeading">Security Report</h2>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-outline" onclick="exportCSV()"><i class="fa-solid fa-file-excel"></i> Export CSV</button>
+                            <button class="btn-outline" onclick="window.print()"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>
+                            <button class="btn-cyber" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> Tambah Data</button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Judul / Aktivitas</th>
+                                    <th>Lokasi / Keterangan</th>
+                                    <th>Status</th>
+                                    <th>Tanggal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="moduleTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== VIEW 3: MANAJEMEN PENGGUNA ==================== -->
+                <div id="view-users" class="view-section">
+                    <div class="page-title-row">
+                        <h2 class="page-title">Manajemen Pengguna &amp; Hak Akses</h2>
+                        <button class="btn-cyber" onclick="showToast('Mode Demo Statis: Data pengguna tersinkronisasi.')"><i class="fa-solid fa-user-plus"></i> Tambah Pengguna</button>
+                    </div>
+
+                    <div class="glass-panel">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nama Lengkap</th>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Firman Rahmawan</strong></td>
+                                    <td class="text-muted">@firmanrahmawan</td>
+                                    <td><span class="badge-pill b-yellow">Administrator</span></td>
+                                    <td><span class="status-aktif">● Aktif</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Investigator Tim 1</strong></td>
+                                    <td class="text-muted">@investigator1</td>
+                                    <td><span class="badge-pill b-blue">Investigator</span></td>
+                                    <td><span class="status-aktif">● Aktif</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Petugas Lapangan</strong></td>
+                                    <td class="text-muted">@petugas_ops</td>
+                                    <td><span class="badge-pill b-green">Petugas</span></td>
+                                    <td><span class="status-aktif">● Aktif</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Viewer Manajemen</strong></td>
+                                    <td class="text-muted">@viewer_mgmt</td>
+                                    <td><span class="badge-pill b-pink">Viewer</span></td>
+                                    <td><span class="status-aktif">● Aktif</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== VIEW 4: PENGATURAN ==================== -->
+                <div id="view-pengaturan" class="view-section">
+                    <div class="page-title-row">
+                        <h2 class="page-title">Pengaturan Sistem &amp; Akun</h2>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="glass-panel">
+                            <div class="panel-head">
+                                <h4><i class="fa-solid fa-sliders" style="color:#2dd4bf; margin-right:6px;"></i> Pengaturan Umum Sistem</h4>
+                            </div>
+                            <div class="form-group">
+                                <label>Nama Sistem / Aplikasi</label>
+                                <input type="text" id="inputAppName" value="SECURETRACK">
+                            </div>
+                            <div class="form-group">
+                                <label>Tema Default Tampilan</label>
+                                <select id="selectThemeSetting" onchange="applyTheme(this.value)">
+                                    <option value="dark">Dark Mode (Cyber Gelap)</option>
+                                    <option value="light">Light Mode (Terang)</option>
+                                </select>
+                            </div>
+                            <button class="btn-cyber" style="width:100%; justify-content:center;" onclick="saveSettings()">Simpan Pengaturan</button>
+                        </div>
+
+                        <div class="glass-panel">
+                            <div class="panel-head">
+                                <h4><i class="fa-solid fa-key" style="color:#fbbf24; margin-right:6px;"></i> Keamanan Akun</h4>
+                            </div>
+                            <div class="form-group">
+                                <label>Username Aktif</label>
+                                <input type="text" id="settingsUsernameField" value="admin (Administrator)" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Password Baru</label>
+                                <input type="password" placeholder="Minimal 6 karakter">
+                            </div>
+                            <button class="btn-cyber" style="width:100%; justify-content:center;" onclick="showToast('Password berhasil diperbarui!')">Ubah Password</button>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH DATA -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-card">
+            <div class="panel-head">
+                <h4 id="modalTitle">Tambah Laporan Baru</h4>
+                <span style="cursor:pointer; color:var(--text-muted);" onclick="closeAddModal()"><i class="fa-solid fa-xmark"></i></span>
+            </div>
+            <div class="form-group">
+                <label>Judul / Aktivitas Laporan</label>
+                <input type="text" id="newJudul" placeholder="Contoh: Patroli Area Gudang Selatan">
+            </div>
+            <div class="form-group">
+                <label>Lokasi / Area</label>
+                <input type="text" id="newLokasi" placeholder="Contoh: Pos Gerbang Utama">
+            </div>
+            <div class="form-group">
+                <label>Status Progres</label>
+                <select id="newStatus">
+                    <option value="Diproses">Diproses</option>
+                    <option value="Diverifikasi">Diverifikasi</option>
+                    <option value="Dalam Proses">Dalam Proses</option>
+                    <option value="Selesai">Selesai</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+                <button class="btn-outline" onclick="closeAddModal()">Batal</button>
+                <button class="btn-cyber" onclick="saveNewRecord()">Simpan Data</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toastBox"></div>
+
+    <script>
+        // ============================================================
+        // 1. SISTEM LOGIN, RESET PASSWORD & LOGOUT
+        // ============================================================
+        const demoAccounts = {
+            'admin':          { pass: 'admin123', name: 'Firman Rahmawan',    role: 'Administrator' },
+            'firmanrahmawan': { pass: 'admin123', name: 'Firman Rahmawan',    role: 'Administrator' },
+            'investigator1':  { pass: 'admin123', name: 'Investigator Tim 1', role: 'Investigator' },
+            'petugas_ops':    { pass: 'admin123', name: 'Petugas Lapangan',   role: 'Petugas' },
+            'viewer_mgmt':    { pass: 'admin123', name: 'Viewer Manajemen',   role: 'Viewer' }
+        };
+
+        function togglePassVisibility() {
+            const inp = document.getElementById('loginPassword');
+            const ico = document.getElementById('eyeIcon');
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                ico.className = 'fa-solid fa-eye-slash';
+            } else {
+                inp.type = 'password';
+                ico.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function showForgotCard() {
+            document.getElementById('loginCardBox').style.display = 'none';
+            document.getElementById('forgotCardBox').style.display = 'block';
+            document.getElementById('forgotAlertBox').className = 'auth-alert';
+        }
+
+        function showLoginCard() {
+            document.getElementById('forgotCardBox').style.display = 'none';
+            document.getElementById('loginCardBox').style.display = 'block';
+            document.getElementById('authAlertBox').className = 'auth-alert';
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const userKey = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const passVal = document.getElementById('loginPassword').value;
+            const alertBox = document.getElementById('authAlertBox');
+
+            const account = demoAccounts[userKey];
+            if (!account || account.pass !== passVal) {
+                alertBox.className = 'auth-alert error';
+                alertBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Username atau password salah. Gunakan <strong>admin</strong> / <strong>admin123</strong>.</span>';
+                return;
+            }
+
+            enterDashboard(userKey, account.name, account.role);
+        }
+
+        function quickLogin(username, fullName, role) {
+            document.getElementById('loginUsername').value = username;
+            document.getElementById('loginPassword').value = demoAccounts[username].pass;
+            enterDashboard(username, fullName, role);
+        }
+
+        function handleResetSubmit(e) {
+            e.preventDefault();
+            const userKey = document.getElementById('resetUsername').value.trim().toLowerCase();
+            const newPass = document.getElementById('resetNewPass').value;
+            const fAlert  = document.getElementById('forgotAlertBox');
+
+            if (!demoAccounts[userKey]) {
+                fAlert.className = 'auth-alert error';
+                fAlert.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i><span>Username tidak ditemukan di sistem.</span>';
+                return;
+            }
+
+            demoAccounts[userKey].pass = newPass;
+            fAlert.className = 'auth-alert success';
+            fAlert.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Password berhasil diubah! Silakan login dengan password baru.</span>';
+
+            setTimeout(() => {
+                document.getElementById('loginUsername').value = userKey;
+                document.getElementById('loginPassword').value = newPass;
+                showLoginCard();
+            }, 1200);
+        }
+
+        function enterDashboard(username, fullName, role) {
+            sessionStorage.setItem('securetrack_logged_user', JSON.stringify({ username, fullName, role }));
+
+            document.getElementById('topbarAvatar').textContent = fullName.charAt(0).toUpperCase();
+            document.getElementById('topbarFullName').textContent = fullName;
+            document.getElementById('topbarRole').textContent = '(' + role + ')';
+            document.getElementById('settingsUsernameField').value = username + ' (' + role + ')';
+
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appShell').classList.add('active');
+
+            switchView('dashboard');
+            initOrResizeCharts();
+            showToast('Login berhasil! Selamat datang, ' + fullName);
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('securetrack_logged_user');
+            document.getElementById('appShell').classList.remove('active');
+            document.getElementById('authScreen').classList.remove('hidden');
+            showLoginCard();
+        }
+
+        // ============================================================
+        // 2. DATA MODUL & NAVIGASI HALAMAN
+        // ============================================================
+        const moduleConfigs = {
+            daily: {
+                title: 'Daily Report',
+                items: [
+                    { judul: 'Rekap Patroli Shift Pagi', lokasi: 'Area Lobby & Parkir', status: 'Selesai', tgl: '2026-11-30 08:15' },
+                    { judul: 'Pengecekan Akses Kontrol & CCTV', lokasi: 'Ruang Server Lt. 2', status: 'Diverifikasi', tgl: '2026-11-30 10:40' },
+                    { judul: 'Serah Terima Tugas Shift Malam', lokasi: 'Pos Komando Utama', status: 'Diproses', tgl: '2026-11-30 15:55' }
+                ]
+            },
+            weekly: {
+                title: 'Weekly Attendance Report',
+                items: [
+                    { judul: 'Rekap Kehadiran Regu A (Minggu IV)', lokasi: '24 Personel Hadir (100%)', status: 'Selesai', tgl: '2026-11-29 17:00' },
+                    { judul: 'Rekap Kehadiran Regu B (Minggu IV)', lokasi: '23 Hadir, 1 Izin', status: 'Diverifikasi', tgl: '2026-11-30 09:00' }
+                ]
+            },
+            manhours: {
+                title: 'Manhours Report',
+                items: [
+                    { judul: 'Total Jam Kerja Operasional Keamanan', lokasi: '1.920 Jam Kerja (Bulan November)', status: 'Selesai', tgl: '2026-11-30 14:20' },
+                    { judul: 'Lembur Pengamanan Event Khusus', lokasi: '148 Jam Kerja Tambahan', status: 'Dalam Proses', tgl: '2026-11-30 16:00' }
+                ]
+            },
+            security: {
+                title: 'Security Report',
+                items: [
+                    { judul: 'Patroli Area Gedung Utama', lokasi: 'Zona A — Gerbang Timur', status: 'Diproses', tgl: '2026-11-30 15:30' },
+                    { judul: 'Pemeriksaan Kendaraan Tamu VIP', lokasi: 'Pos Pemeriksaan 1', status: 'Diverifikasi', tgl: '2026-11-30 13:10' },
+                    { judul: 'Sterilisasi Area Gudang Logistik', lokasi: 'Gudang Blok C', status: 'Selesai', tgl: '2026-11-29 21:45' }
+                ]
+            },
+            investigasi: {
+                title: 'Investigation Data',
+                items: [
+                    { judul: 'Pemeriksaan Akses Pintu Darurat', lokasi: 'Koridor Sayap Barat', status: 'Diverifikasi', tgl: '2026-11-30 15:35' },
+                    { judul: 'Audit Rekaman CCTV Area Bongkar Muat', lokasi: 'Loading Dock B', status: 'Dalam Proses', tgl: '2026-11-29 14:10' }
+                ]
+            },
+            demonstrasi: {
+                title: 'Demonstration Data',
+                items: [
+                    { judul: 'Pengamanan Aksi Penyampaian Pendapat', lokasi: 'Gerbang Depan Utama', status: 'Dalam Proses', tgl: '2026-11-30 15:31' },
+                    { judul: 'Koordinasi Pengalihan Arus Lalu Lintas', lokasi: 'Jalan Protokol Sektor 1', status: 'Selesai', tgl: '2026-11-28 16:00' }
+                ]
+            }
+        };
+
+        let activeModuleKey = 'security';
+
+        function getBadgeClass(status) {
+            if (status === 'Diverifikasi') return 'b-blue';
+            if (status === 'Dalam Proses') return 'b-purple';
+            if (status === 'Selesai') return 'b-green';
+            return 'b-yellow';
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('#sidebarNav a, .sidebar-bottom a').forEach(el => {
+                el.classList.toggle('active', el.getAttribute('data-view') === viewName);
+            });
+
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+
+            if (viewName === 'dashboard') {
+                document.getElementById('view-dashboard').classList.add('active');
+                initOrResizeCharts();
+            } else if (viewName === 'users') {
+                document.getElementById('view-users').classList.add('active');
+            } else if (viewName === 'pengaturan') {
+                document.getElementById('view-pengaturan').classList.add('active');
+            } else if (moduleConfigs[viewName]) {
+                activeModuleKey = viewName;
+                renderModuleTable(viewName);
+                document.getElementById('view-module').classList.add('active');
+            }
+        }
+
+        function renderModuleTable(key) {
+            const cfg = moduleConfigs[key];
+            document.getElementById('moduleHeading').textContent = cfg.title;
+            const tbody = document.getElementById('moduleTableBody');
+            tbody.innerHTML = cfg.items.map((item, idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${item.judul}</strong></td>
+                    <td class="text-muted">${item.lokasi}</td>
+                    <td><span class="badge-pill ${getBadgeClass(item.status)}">${item.status}</span></td>
+                    <td class="text-muted">${item.tgl}</td>
+                </tr>
+            `).join('');
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Tambah ' + moduleConfigs[activeModuleKey].title;
+            document.getElementById('newJudul').value = '';
+            document.getElementById('newLokasi').value = '';
+            document.getElementById('addModal').classList.add('open');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('open');
+        }
+
+        function saveNewRecord() {
+            const judul  = document.getElementById('newJudul').value.trim();
+            const lokasi = document.getElementById('newLokasi').value.trim() || 'Area Utama';
+            const status = document.getElementById('newStatus').value;
+
+            if (!judul) {
+                showToast('Judul laporan tidak boleh kosong.');
+                return;
+            }
+
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            moduleConfigs[activeModuleKey].items.unshift({ judul, lokasi, status, tgl: now });
+            renderModuleTable(activeModuleKey);
+
+            const recentBody = document.getElementById('dashboardRecentBody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${moduleConfigs[activeModuleKey].title} — ${judul}</td>
+                <td><span class="badge-pill ${getBadgeClass(status)}">${status}</span></td>
+                <td class="text-muted">${now}:00</td>
+            `;
+            recentBody.prepend(row);
+
+            closeAddModal();
+            showToast('Data berhasil ditambahkan ke ' + moduleConfigs[activeModuleKey].title);
+        }
+
+        function exportCSV() {
+            const cfg = moduleConfigs[activeModuleKey];
+            const rows = [['No', 'Judul', 'Lokasi', 'Status', 'Tanggal']];
+            cfg.items.forEach((it, i) => rows.push([i + 1, `"${it.judul}"`, `"${it.lokasi}"`, it.status, it.tgl]));
+            const csv = rows.map(r => r.join(',')).join('
+');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = activeModuleKey + '_securetrack.csv';
+            link.click();
+            showToast('File CSV berhasil diunduh.');
+        }
+
+        function saveSettings() {
+            const name = document.getElementById('inputAppName').value.trim() || 'SECURETRACK';
+            document.getElementById('brandTitleDisplay').textContent = name;
+            showToast('Pengaturan sistem berhasil disimpan.');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toastBox');
+            t.textContent = msg;
+            t.style.display = 'block';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+        }
+
+        // ============================================================
+        // 3. INISIALISASI DIAGRAM CHART.JS
+        // ============================================================
+        let comboChart = null;
+        let doughnutChart = null;
+        let waveChart = null;
+
+        function makeGrad(ctx, c1, c2, h = 250) {
+            const g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
+            return g;
+        }
+
+        function makeArcGrad(ctx, c1, c2) {
+            const g = ctx.createLinearGradient(0, 0, 220, 220);
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
+            return g;
+        }
+
+        const isDark = () => (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+
+        const barValuePlugin = {
+            id: 'barValuePlugin',
+            afterDatasetsDraw(chart) {
+                if (chart.canvas.id !== 'cyberComboChart') return;
+                const { ctx } = chart;
+                ctx.save();
+                ctx.font = '600 9.5px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+
+                chart.data.datasets.forEach((ds, dsIndex) => {
+                    if (ds.type !== 'bar') return;
+                    const meta = chart.getDatasetMeta(dsIndex);
+                    if (meta.hidden) return;
+                    meta.data.forEach((bar, i) => {
+                        const val = ds.data[i];
+                        if (val !== null && val !== undefined) {
+                            ctx.fillStyle = isDark() ? '#cbd5e1' : '#334155';
+                            ctx.fillText(val, bar.x, bar.y - 3);
+                        }
+                    });
+                });
+                ctx.restore();
+            }
+        };
+
+        const doughnutCalloutPlugin = {
+            id: 'doughnutCalloutPlugin',
+            beforeDatasetsDraw(chart) {
+                if (chart.canvas.id !== 'cyberDoughnutChart') return;
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+                if (!meta || !meta.data.length) return;
+
+                const glowColors = [
+                    'rgba(56, 189, 248, 0.55)',
+                    'rgba(192, 132, 252, 0.55)',
+                    'rgba(251, 146, 60, 0.50)',
+                    'rgba(45, 212, 191, 0.55)'
+                ];
+
+                ctx.save();
+                meta.data.forEach((arc, i) => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(arc.x, arc.y, (arc.outerRadius + arc.innerRadius) / 2, arc.startAngle, arc.endAngle);
+                    ctx.lineWidth = arc.outerRadius - arc.innerRadius;
+                    ctx.strokeStyle = glowColors[i];
+                    ctx.shadowColor = glowColors[i];
+                    ctx.shadowBlur = 18;
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                ctx.restore();
+            },
+            afterDatasetsDraw(chart) {
+                if (chart.canvas.id !== 'cyberDoughnutChart') return;
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+                if (!meta || !meta.data.length) return;
+
+                const pcts   = [36, 25, 30, 35];
+                const labels = ['Diverifikasi', 'Selesai', 'Dalam Proses', 'Diproses'];
+                const colors = ['#38bdf8', '#c084fc', '#fb923c', '#2dd4bf'];
+
+                const corners = [
+                    { dirX:  1, dirY: -1 },
+                    { dirX:  1, dirY:  1 },
+                    { dirX: -1, dirY:  1 },
+                    { dirX: -1, dirY: -1 }
+                ];
+
+                const cx = meta.data[0].x;
+                const cy = meta.data[0].y;
+                const r  = meta.data[0].outerRadius;
+
+                ctx.save();
+
+                const outerArcs = [
+                    { start: -Math.PI * 0.48, end: -Math.PI * 0.12, color: '#38bdf8' },
+                    { start:  Math.PI * 0.12, end:  Math.PI * 0.48, color: '#a855f7' }
+                ];
+                outerArcs.forEach(oa => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r + 9, oa.start, oa.end);
+                    ctx.strokeStyle = oa.color;
+                    ctx.lineWidth = 3.5;
+                    ctx.lineCap = 'round';
+                    ctx.shadowColor = oa.color;
+                    ctx.shadowBlur = 10;
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                corners.forEach((c, i) => {
+                    const startX = cx + c.dirX * (r * 0.70);
+                    const startY = cy + c.dirY * (r * 0.68);
+                    const midX   = cx + c.dirX * (r + 16);
+                    const midY   = cy + c.dirY * (r + 10);
+                    const endX   = midX + c.dirX * 18;
+
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(midX, midY);
+                    ctx.lineTo(endX, midY);
+                    ctx.strokeStyle = colors[i];
+                    ctx.lineWidth = 1.3;
+                    ctx.stroke();
+
+                    ctx.textAlign = c.dirX === 1 ? 'left' : 'right';
+                    const tx = endX + (c.dirX === 1 ? 7 : -7);
+
+                    ctx.font = '700 13px "Segoe UI", sans-serif';
+                    ctx.fillStyle = colors[i];
+                    ctx.fillText(pcts[i] + '%', tx, midY - 2);
+
+                    ctx.font = '500 11px "Segoe UI", sans-serif';
+                    ctx.fillStyle = isDark() ? '#e2e8f0' : '#334155';
+                    ctx.fillText(labels[i], tx, midY + 13);
+                });
+
+                ctx.restore();
+            }
+        };
+
+        const waveProjectionPlugin = {
+            id: 'waveProjectionPlugin',
+            beforeDatasetDraw(chart, args) {
+                if (chart.canvas.id !== 'cyberWaveChart') return;
+                const { ctx } = chart;
+                ctx.save();
+                ctx.shadowColor = args.index === 0
+                    ? 'rgba(56, 189, 248, 0.65)'
+                    : 'rgba(217, 70, 239, 0.65)';
+                ctx.shadowBlur = 12;
+            },
+            afterDatasetDraw(chart) {
+                if (chart.canvas.id !== 'cyberWaveChart') return;
+                chart.ctx.restore();
+            },
+            afterDatasetsDraw(chart) {
+                if (chart.canvas.id !== 'cyberWaveChart') return;
+                const { ctx, chartArea, scales } = chart;
+                const blueData     = chart.data.datasets[0].data;
+                const purpleData   = chart.data.datasets[1].data;
+                const blueLabels   = ['', '158', '150', '225', '100', '100', '160', '700', '', ''];
+                const purpleLabels = ['', '', '100', '102', '505', '2003', '170', '180', '', ''];
+
+                const metaBlue   = chart.getDatasetMeta(0);
+                const metaPurple = chart.getDatasetMeta(1);
+
+                ctx.save();
+                ctx.font = '600 10.5px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+
+                metaBlue.data.forEach((pt, idx) => {
+                    const txt = blueLabels[idx];
+                    if (!txt || isNaN(pt.x) || isNaN(pt.y)) return;
+                    const isAbove = blueData[idx] >= (purpleData[idx] ?? 0);
+                    ctx.fillStyle = isDark() ? '#7dd3fc' : '#0284c7';
+                    ctx.fillText(txt, pt.x, pt.y + (isAbove ? -11 : 18));
+                });
+
+                metaPurple.data.forEach((pt, idx) => {
+                    const txt = purpleLabels[idx];
+                    if (!txt || isNaN(pt.x) || isNaN(pt.y)) return;
+                    const isAbove = idx === 3 ? true : (purpleData[idx] > (blueData[idx] ?? 0));
+                    ctx.fillStyle = isDark() ? '#f0abfc' : '#7e22ce';
+                    ctx.fillText(txt, pt.x, pt.y + (isAbove ? -11 : 18));
+                });
+
+                let lastPt = null;
+                for (let i = metaBlue.data.length - 1; i >= 0; i--) {
+                    const p = metaBlue.data[i];
+                    if (p && !p.skip && !isNaN(p.y)) {
+                        lastPt = p;
+                        break;
+                    }
+                }
+
+                if (lastPt && chartArea && scales.y) {
+                    const rightX = chartArea.right;
+                    const rays = [
+                        { yVal: 22,  color: 'rgba(56, 189, 248, 0.55)',  dash: [3, 4] },
+                        { yVal: 15,  color: 'rgba(99, 102, 241, 0.55)',  dash: [] },
+                        { yVal: 4,   color: 'rgba(192, 132, 252, 0.55)', dash: [] },
+                        { yVal: 0.5, color: 'rgba(168, 85, 247, 0.50)',  dash: [3, 4] }
+                    ];
+
+                    rays.forEach(ray => {
+                        ctx.beginPath();
+                        ctx.setLineDash(ray.dash);
+                        ctx.moveTo(lastPt.x, lastPt.y);
+                        ctx.lineTo(rightX, scales.y.getPixelForValue(ray.yVal));
+                        ctx.strokeStyle = ray.color;
+                        ctx.lineWidth = 1.4;
+                        ctx.stroke();
+                    });
+                    ctx.setLineDash([]);
+                }
+
+                ctx.restore();
+            }
+        };
+
+        Chart.register(barValuePlugin, doughnutCalloutPlugin, waveProjectionPlugin);
+
+        function initOrResizeCharts() {
+            if (!comboChart) {
+                const comboCtx = document.getElementById('cyberComboChart').getContext('2d');
+                comboChart = new Chart(comboCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Security Report', 'Investigation', 'Demonstration', 'Daily Report', 'Weekly', 'Manhours'],
+                        datasets: [
+                            { type: 'bar', label: 'Security Report', data: [50, 82, 95, 65, 38, 30], yAxisID: 'y', backgroundColor: makeGrad(comboCtx, '#38bdf8', 'rgba(56, 189, 248, 0.25)'), borderRadius: 4, barPercentage: 0.72, categoryPercentage: 0.72 },
+                            { type: 'bar', label: 'Investigation', data: [120, 120, 60, 75, 72, 30], yAxisID: 'y', backgroundColor: makeGrad(comboCtx, '#a855f7', 'rgba(168, 85, 247, 0.25)'), borderRadius: 4, barPercentage: 0.72, categoryPercentage: 0.72 },
+                            { type: 'bar', label: 'Demonstration', data: [19, 37, 68, 65, 52, 16], yAxisID: 'y', backgroundColor: makeGrad(comboCtx, '#fb923c', 'rgba(251, 146, 60, 0.25)'), borderRadius: 4, barPercentage: 0.72, categoryPercentage: 0.72 },
+                            { type: 'bar', label: 'Daily Report', data: [29, 15, 45, 95, 12, 20], yAxisID: 'y', backgroundColor: makeGrad(comboCtx, '#2dd4bf', 'rgba(45, 212, 191, 0.25)'), borderRadius: 4, barPercentage: 0.72, categoryPercentage: 0.72 },
+                            { type: 'bar', label: 'Weekly & Manhours', data: [17, 15, 29, 27, 15, 13], yAxisID: 'y', backgroundColor: makeGrad(comboCtx, '#fb7185', 'rgba(251, 113, 133, 0.25)'), borderRadius: 4, barPercentage: 0.72, categoryPercentage: 0.72 },
+                            { type: 'line', label: 'Tren Cyan', data: [165, 135, 215, 155, 235, 245], yAxisID: 'y1', borderColor: '#2dd4bf', borderWidth: 2, tension: 0.12, pointRadius: 0, fill: false },
+                            { type: 'line', label: 'Tren Ungu', data: [125, 215, 175, 135, 205, 225], yAxisID: 'y1', borderColor: '#a855f7', borderWidth: 2, tension: 0.12, pointRadius: 0, fill: false },
+                            { type: 'line', label: 'Tren Pink', data: [85, 145, 125, 195, 155, 265], yAxisID: 'y1', borderColor: '#fb7185', borderWidth: 2, tension: 0.12, pointRadius: 0, fill: false }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 16 } },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#94a3b8', boxWidth: 10, boxHeight: 10, padding: 14, font: { size: 11 }, filter: item => item.datasetIndex < 5 }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#8ca3bf', font: { size: 11 } } },
+                            y: { position: 'left', beginAtZero: true, max: 150, ticks: { stepSize: 25, color: '#8ca3bf', font: { size: 10.5 } }, grid: { color: 'rgba(148, 163, 184, 0.1)' } },
+                            y1: { position: 'right', beginAtZero: true, max: 300, ticks: { stepSize: 50, color: '#8ca3bf', font: { size: 10.5 } }, grid: { drawOnChartArea: false } }
+                        }
+                    }
+                });
+
+                const dCtx = document.getElementById('cyberDoughnutChart').getContext('2d');
+                doughnutChart = new Chart(dCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Diverifikasi', 'Selesai', 'Dalam Proses', 'Diproses'],
+                        datasets: [{
+                            data: [36, 25, 30, 35],
+                            backgroundColor: [
+                                makeArcGrad(dCtx, '#00d2ff', '#6366f1'),
+                                makeArcGrad(dCtx, '#8b5cf6', '#ec4899'),
+                                makeArcGrad(dCtx, '#f97316', '#fbbf24'),
+                                makeArcGrad(dCtx, '#2dd4bf', '#06b6d4')
+                            ],
+                            borderColor: '#071122',
+                            borderWidth: 2,
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '64%',
+                        layout: { padding: { top: 24, bottom: 24, left: 92, right: 92 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.raw + '%' } }
+                        }
+                    }
+                });
+
+                const wCtx = document.getElementById('cyberWaveChart').getContext('2d');
+                waveChart = new Chart(wCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt'],
+                        datasets: [
+                            { label: 'Security Report', data: [16, 6, 8.8, 18, 4, 1, 8, 9.5, null, null], borderColor: '#38bdf8', backgroundColor: makeGrad(wCtx, 'rgba(14, 165, 233, 0.48)', 'rgba(14, 165, 233, 0.02)', 210), borderWidth: 2.2, fill: true, spanGaps: false, tension: 0.46, pointRadius: ctx => ctx.raw === null ? 0 : 4, pointBackgroundColor: '#38bdf8', pointBorderColor: '#ffffff', pointBorderWidth: 1.5 },
+                            { label: 'Investigation Data', data: [3.5, 10, 10, 2, 12, 18, 3, 9.5, null, null], borderColor: '#d946ef', backgroundColor: makeGrad(wCtx, 'rgba(168, 85, 247, 0.48)', 'rgba(168, 85, 247, 0.02)', 210), borderWidth: 2.2, fill: true, spanGaps: false, tension: 0.46, pointRadius: ctx => ctx.raw === null ? 0 : 4, pointBackgroundColor: '#e879f9', pointBorderColor: '#ffffff', pointBorderWidth: 1.5 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 20, right: 12 } },
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#8ca3bf', font: { size: 11 } } },
+                            y: { beginAtZero: true, min: 0, max: 30, ticks: { stepSize: 5, color: '#8ca3bf', font: { size: 10.5 } }, grid: { color: 'rgba(56, 189, 248, 0.09)' } }
+                        }
+                    }
+                });
+            } else {
+                comboChart.resize();
+                doughnutChart.resize();
+                waveChart.resize();
+            }
+
+            applyTheme(localStorage.getItem('securetrack_theme') || 'dark');
+        }
+
+        function updateComboView() {
+            if (!comboChart) return;
+            const barMode  = document.getElementById('barModeSelect').value;
+            const lineMode = document.getElementById('lineModeSelect').value;
+
+            comboChart.data.datasets.forEach((ds, idx) => {
+                if (idx < 5) ds.hidden = false;
+                if (idx >= 5) ds.hidden = (barMode === 'bar' || lineMode === 'hide');
+            });
+            comboChart.update();
+        }
+
+        // ============================================================
+        // 4. SINKRONISASI TEMA DARK / LIGHT & CEK SESI LOGIN
+        // ============================================================
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('securetrack_theme', theme);
+
+            const lbl = document.getElementById('themeLabel');
+            if (lbl) lbl.textContent = theme === 'dark' ? 'Mode Gelap' : 'Mode Terang';
+
+            const sel = document.getElementById('selectThemeSetting');
+            if (sel) sel.value = theme;
+
+            if (!comboChart) return;
+
+            const tickColor = theme === 'dark' ? '#8ca3bf' : '#475569';
+            const gridColor = theme === 'dark' ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.22)';
+
+            comboChart.options.plugins.legend.labels.color = tickColor;
+            comboChart.options.scales.x.ticks.color = tickColor;
+            comboChart.options.scales.y.ticks.color = tickColor;
+            comboChart.options.scales.y1.ticks.color = tickColor;
+            comboChart.options.scales.y.grid.color = gridColor;
+            comboChart.update();
+
+            doughnutChart.data.datasets[0].borderColor = theme === 'dark' ? '#071122' : '#ffffff';
+            doughnutChart.update();
+
+            waveChart.options.scales.x.ticks.color = tickColor;
+            waveChart.options.scales.y.ticks.color = tickColor;
+            waveChart.options.scales.y.grid.color = gridColor;
+            waveChart.update();
+        }
+
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        }
+
+        // Cek apakah user sudah login pada sesi ini
+        applyTheme(localStorage.getItem('securetrack_theme') || 'dark');
+        const savedSession = sessionStorage.getItem('securetrack_logged_user');
+        if (savedSession) {
+            const u = JSON.parse(savedSession);
+            enterDashboard(u.username, u.fullName, u.role);
+        }
+    </script>
+</body>
+</html>
